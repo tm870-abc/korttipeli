@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Revohka</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    height: 100%; width: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 50% 42%, #1b5e36 0%, #0d3820 75%, #072213 100%);
+    color: #f8fafc;
+  }
+  #app {
+    display: flex; flex-direction: column; height: 100%; width: 100%; max-width: 1280px; margin: 0 auto; position: relative;
+  }
+
+  /* Yläpalkki */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; background: rgba(0, 0, 0, 0.38); border-bottom: 1px solid rgba(255,255,255,0.12);
+    font-size: 13px; gap: 6px; z-index: 10; flex-shrink: 0;
+  }
+  .badge {
+    background: rgba(255,255,255,0.12); padding: 4px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap;
+  }
+
+  /* Valttilaatta yläpalkissa */
+  .trump-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #ffffff; border: 2px solid #f59e0b; border-radius: 10px;
+    padding: 2px 9px; font-weight: 900; font-size: 13px; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+  .trump-badge-label {
+    color: #334155; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .trump-badge-suit {
+    font-size: 20px; line-height: 1;
+  }
+  .trump-badge-name {
+    font-size: 13px; font-weight: 800;
+  }
+
+  .top-btns { display: flex; gap: 5px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .icon-btn {
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2); color: #fff;
+    padding: 5px 8px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.24); }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Pelipöytä */
+  .table-area {
+    flex: 1; position: relative; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 8px; min-height: 0;
+  }
+
+  /* Vastustajat */
+  .opp-north {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;
+  }
+  .middle-row {
+    flex: 1; display: flex; align-items: center; justify-content: space-between; position: relative; min-height: 0;
+  }
+  .opp-side {
+    display: flex; flex-direction: column; align-items: center; gap: 5px; width: 84px; z-index: 2;
+  }
+  .player-tag {
+    background: rgba(0,0,0,0.48); padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+    text-align: center; border: 1px solid transparent; line-height: 1.25; transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .player-tag.active { border-color: #fde047; color: #fef08a; box-shadow: 0 0 10px rgba(253,224,71,0.4); }
+  .player-tag.trick-winner-tag {
+    border-color: #34d399; background: rgba(6, 78, 59, 0.9); color: #a7f3d0;
+    box-shadow: 0 0 14px rgba(52, 211, 153, 0.65); transform: scale(1.06);
+  }
+  .score-sub {
+    display: block; font-size: 10px; font-weight: 500; color: #cbd5e1;
+  }
+  .player-tag.active .score-sub { color: #fef9c3; }
+  .opp-north .score-sub, #tag-0 .score-sub {
+    display: inline; margin-left: 4px;
+  }
+  .dealer-dot {
+    display: inline-block; background: #f59e0b; color: #000; font-weight: 800; font-size: 9px;
+    padding: 1px 4px; border-radius: 4px; margin-left: 3px; vertical-align: middle;
+  }
+  .mini-cards { display: flex; justify-content: center; }
+  .mini-card {
+    width: 14px; height: 20px; border-radius: 3px;
+    background: linear-gradient(135deg, #1e3a8a, #3b82f6); border: 1px solid #cbd5e1;
+    margin-left: -8px;
+  }
+  .mini-card:first-child { margin-left: 0; }
+
+  /* Keskialue & Tikki */
+  .center-zone {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; height: 100%; min-width: 0;
+  }
+  .trick-arena {
+    position: relative; width: 190px; height: 165px;
+  }
+  .trick-slot {
+    position: absolute; width: 58px; height: 82px; border-radius: 8px;
+    border: 1px dashed rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center;
+  }
+  .slot-0 { bottom: 2px; left: 50%; transform: translateX(-50%); }
+  .slot-1 { top: 50%; left: 4px; transform: translateY(-50%); }
+  .slot-2 { top: 2px; left: 50%; transform: translateX(-50%); }
+  .slot-3 { top: 50%; right: 4px; transform: translateY(-50%); }
+
+  /* Voittavan kortin korostus pöydällä */
+  .trick-card.winning-card {
+    border: 2.5px solid #f59e0b;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), 0 4px 12px rgba(0,0,0,0.5);
+    transform: scale(1.08);
+    z-index: 6;
+  }
+
+  /* Tikin voittajan ponnahdusgrafiikka */
+  .trick-win-banner {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.94); border: 2px solid #f59e0b; border-radius: 14px;
+    padding: 8px 16px; z-index: 25; text-align: center; white-space: nowrap;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.75); pointer-events: none;
+    animation: winPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .trick-win-name {
+    font-size: 14px; font-weight: 800; color: #fde047;
+  }
+  .trick-win-pts {
+    font-size: 12px; font-weight: 700; margin-top: 2px;
+  }
+  .trick-win-pts.pts-plus { color: #34d399; }
+  .trick-win-pts.pts-minus { color: #fca5a5; }
+  .trick-win-pts.pts-zero { color: #cbd5e1; }
+
+  @keyframes winPop {
+    0% { opacity: 0; transform: translate(-50%, -40%) scale(0.75); }
+    20% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+    85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -58%) scale(0.95); }
+  }
+
+  /* Vuoro- ja sääntöilmoitus */
+  .status-banner {
+    margin-top: 8px; min-height: 28px; display: flex; align-items: center; justify-content: center;
+    padding: 4px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    background: rgba(0, 0, 0, 0.5); color: #f8fafc; text-align: center; max-width: 92%;
+    border: 1px solid rgba(255,255,255,0.12); z-index: 5;
+  }
+  .status-banner.your-turn {
+    background: rgba(250, 204, 21, 0.22); border-color: #fde047; color: #fef08a;
+  }
+  .status-banner.warn {
+    background: rgba(220, 38, 38, 0.8); border-color: #fca5a5; color: #fff;
+  }
+
+  /* Kelluva valtin valinta */
+  .trump-picker {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.95); border: 2px solid #fde047; border-radius: 16px;
+    padding: 16px 20px; z-index: 30; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+    width: 280px;
+  }
+  .trump-picker h3 { font-size: 16px; margin-bottom: 12px; color: #fef08a; }
+  .trump-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .trump-btn {
+    background: #fff; border: none; border-radius: 10px; padding: 12px 4px; font-size: 28px;
+    cursor: pointer; font-weight: 700; box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  }
+  .trump-btn:hover { background: #fef9c3; }
+  .trump-btn:active { transform: scale(0.94); }
+
+  /* Valtin julkistusgrafiikka */
+  .trump-announce {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: linear-gradient(145deg, #ffffff, #f1f5f9);
+    border: 3px solid #f59e0b; border-radius: 18px;
+    padding: 14px 24px; z-index: 35; text-align: center;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.7), 0 0 24px rgba(253, 224, 71, 0.45);
+    pointer-events: none;
+    animation: trumpPop 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .trump-announce-maker {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+    color: #475569; margin-bottom: 2px;
+  }
+  .trump-announce-suit {
+    font-size: 56px; line-height: 1.05; font-weight: 900;
+  }
+  .trump-announce-label {
+    font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 2px;
+  }
+  @keyframes trumpPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55); }
+    14% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+    22% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -56%) scale(0.92); }
+  }
+
+  /* Kortti */
+  .card {
+    background: #ffffff; border-radius: 8px; border: 1.5px solid #cbd5e1;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35); position: relative;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 4px 5px; font-weight: 800; transition: transform 0.14s ease, box-shadow 0.2s ease;
+  }
+  .card.red { color: #dc2626; }
+  .card.black { color: #0f172a; }
+  .card-corner {
+    display: flex; flex-direction: column; align-items: center; line-height: 1; width: fit-content;
+  }
+  .card-rank { font-size: 15px; letter-spacing: -0.5px; }
+  .card-suit-sm { font-size: 16px; margin-top: 1px; }
+  .card-center {
+    position: absolute; top: 54%; left: 52%; transform: translate(-50%, -50%);
+    font-size: 30px; line-height: 1; opacity: 0.92; pointer-events: none;
+  }
+  .trick-card { width: 100%; height: 100%; }
+
+  /* Pelaajan oma käsi */
+  .hand-section {
+    padding: 6px 6px 12px; display: flex; flex-direction: column; align-items: center; z-index: 8; flex-shrink: 0;
+  }
+  .hand-container {
+    display: flex; justify-content: center; align-items: flex-end; height: 104px; width: 100%; padding: 0 6px;
+  }
+  .hand-card-wrap {
+    transition: margin-left 0.15s ease;
+  }
+  .hand-card {
+    width: 62px; height: 92px; cursor: pointer; flex-shrink: 0;
+  }
+  .hand-card:hover, .hand-card:active {
+    transform: translateY(-12px); z-index: 20 !important;
+  }
+
+  /* Tietokone- ja tablettiskaalaus */
+  @media (min-width: 768px) {
+    .topbar { padding: 12px 24px; font-size: 15px; }
+    .badge { padding: 6px 14px; font-size: 14px; }
+    .trump-badge { padding: 4px 14px; border-radius: 12px; gap: 7px; }
+    .trump-badge-label { font-size: 13px; }
+    .trump-badge-suit { font-size: 26px; }
+    .trump-badge-name { font-size: 15px; }
+    .icon-btn { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+
+    .table-area { padding: 16px 32px; }
+    .opp-side { width: 165px; gap: 8px; }
+    .player-tag { font-size: 15px; padding: 6px 14px; border-radius: 12px; }
+    .score-sub { font-size: 13px; }
+    .dealer-dot { font-size: 11px; padding: 2px 6px; margin-left: 5px; }
+    .mini-card { width: 24px; height: 34px; border-radius: 5px; margin-left: -12px; }
+
+    .trick-arena { width: 340px; height: 295px; }
+    .trick-slot { width: 104px; height: 146px; border-radius: 12px; border-width: 2px; }
+    .slot-0 { bottom: 0; }
+    .slot-2 { top: 0; }
+    .slot-1 { left: 0; }
+    .slot-3 { right: 0; }
+
+    .trick-win-banner { padding: 12px 24px; border-radius: 16px; }
+    .trick-win-name { font-size: 18px; }
+    .trick-win-pts { font-size: 15px; }
+
+    .status-banner { margin-top: 14px; font-size: 16px; padding: 7px 20px; }
+
+    .trump-picker { width: 340px; padding: 22px 24px; }
+    .trump-picker h3 { font-size: 19px; margin-bottom: 16px; }
+    .trump-btn { padding: 16px 6px; font-size: 36px; border-radius: 12px; }
+
+    .trump-announce { padding: 20px 34px; border-radius: 22px; }
+    .trump-announce-maker { font-size: 13px; }
+    .trump-announce-suit { font-size: 82px; }
+    .trump-announce-label { font-size: 21px; }
+
+    .card { border-radius: 12px; padding: 7px 9px; border-width: 2px; }
+    .card-rank { font-size: 24px; }
+    .card-suit-sm { font-size: 26px; margin-top: 2px; }
+    .card-center { font-size: 54px; }
+
+    .hand-section { padding: 10px 16px 20px; }
+    .hand-container { height: 175px; }
+    .hand-card { width: 112px; height: 162px; }
+    .hand-card:hover { transform: translateY(-22px); }
+  }
+
+  @media (min-width: 1024px) and (min-height: 820px) {
+    .trick-arena { width: 380px; height: 330px; }
+    .trick-slot { width: 116px; height: 164px; }
+    .hand-container { height: 195px; }
+    .hand-card { width: 126px; height: 182px; }
+    .card-rank { font-size: 27px; }
+    .card-suit-sm { font-size: 29px; }
+    .card-center { font-size: 62px; }
+  }
+
+  /* Modaalit */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none;
+    align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #0f172a; border: 1px solid rgba(255,255,255,0.22); border-radius: 16px;
+    max-width: 540px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px; color: #f8fafc;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  }
+  .modal.modal-sm {
+    max-width: 400px; text-align: center;
+  }
+  .modal h2 { font-size: 20px; margin-bottom: 12px; color: #fde047; }
+  .modal p, .modal li { font-size: 14px; line-height: 1.55; color: #cbd5e1; margin-bottom: 8px; }
+  .modal ul { padding-left: 18px; margin-bottom: 14px; }
+  .score-note {
+    font-size: 12px; color: #94a3b8; margin-bottom: 8px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 14px; }
+  th, td { border-bottom: 1px solid rgba(255,255,255,0.12); padding: 8px 6px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .row-prev-total {
+    background: rgba(255, 255, 255, 0.06); font-weight: 700; color: #e2e8f0;
+  }
+  .row-current {
+    color: #fde047;
+  }
+  .row-grand-total {
+    font-weight: 800; color: #fff; border-top: 2px solid rgba(255,255,255,0.35); font-size: 15px;
+  }
+
+  /* Asetukset-valinnat */
+  .setting-group {
+    text-align: left; margin-bottom: 14px;
+  }
+  .setting-label {
+    font-size: 13px; font-weight: 700; color: #e2e8f0; margin-bottom: 8px; display: block;
+  }
+  .radio-option {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px; border-radius: 10px; margin-bottom: 8px;
+    background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.14);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .radio-option.selected {
+    background: rgba(16, 185, 129, 0.18); border-color: #10b981;
+  }
+  .radio-dot {
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid #94a3b8;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .radio-option.selected .radio-dot {
+    border-color: #10b981;
+  }
+  .radio-option.selected .radio-dot::after {
+    content: ""; width: 9px; height: 9px; border-radius: 50%; background: #10b981;
+  }
+  .radio-text-main {
+    font-size: 14px; font-weight: 700; color: #f8fafc;
+  }
+  .radio-text-sub {
+    font-size: 12px; color: #94a3b8; display: block; margin-top: 1px;
+  }
+
+  .primary-btn {
+    width: 100%; padding: 12px; border-radius: 10px; border: none; background: #10b981;
+    color: #052e16; font-weight: 800; font-size: 15px; cursor: pointer; margin-top: 8px;
+  }
+  .primary-btn:hover { background: #34d399; }
+  .secondary-btn {
+    width: 100%; padding: 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.1); color: #f8fafc; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  .secondary-btn:hover { background: rgba(255,255,255,0.18); }
+  .danger-btn {
+    width: 100%; padding: 11px; border-radius: 10px; border: 1px solid rgba(248,113,113,0.45);
+    background: rgba(220,38,38,0.28); color: #fecaca; font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .danger-btn:hover { background: rgba(220,38,38,0.42); }
+  .confirm-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .confirm-actions button { flex: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+      <span class="badge" id="roundBadge">Jako 1/8</span>
+      <span class="badge" id="dealerBadge">Jakaja: Sinä</span>
+      <span class="trump-badge" id="trumpBadge" style="display:none;">
+        <span class="trump-badge-label">Valtti:</span>
+        <span class="trump-badge-suit" id="trumpBadgeSuit">♥</span>
+        <span class="trump-badge-name" id="trumpBadgeName">Hertta</span>
+      </span>
+    </div>
+    <div class="top-btns">
+      <button class="icon-btn" onclick="openScoreSummary()">Pisteet</button>
+      <button class="icon-btn" onclick="openSettingsModal()">Asetukset</button>
+      <button class="icon-btn" onclick="openModal('rulesModal')">Säännöt</button>
+      <button class="icon-btn" onclick="openModal('newGameModal')">Uusi peli</button>
+    </div>
+  </div>
+
+  <div class="table-area">
+    <div class="opp-north">
+      <div class="player-tag" id="tag-2">Pohjoinen: 0 (Yht: 0)</div>
+      <div class="mini-cards" id="hand-2"></div>
+    </div>
+
+    <div class="middle-row">
+      <div class="opp-side">
+        <div class="player-tag" id="tag-1">Länsi: 0 (Yht: 0)</div>
+        <div class="mini-cards" id="hand-1"></div>
+      </div>
+
+      <div class="center-zone" id="centerZone">
+        <div class="trick-arena">
+          <div class="trick-slot slot-2" id="slot-2"></div>
+          <div class="trick-slot slot-1" id="slot-1"></div>
+          <div class="trick-slot slot-3" id="slot-3"></div>
+          <div class="trick-slot slot-0" id="slot-0"></div>
+        </div>
+        <div class="status-banner" id="statusBanner">Valmistaudutaan...</div>
+
+        <div class="trump-picker" id="trumpPicker" style="display:none;">
+          <h3>Olet jakaja – valitse valtti</h3>
+          <div class="trump-btns">
+            <button class="trump-btn" style="color:#0f172a" onclick="selectHumanTrump('C')">♣</button>
+            <button class="trump-btn" style="color:#dc2626" onclick="selectHumanTrump('D')">♦</button>
+            <button class="trump-btn" style="color:#0f172a" onclick="selectHumanTrump('S')">♠</button>
+            <button class="trump-btn" style="color:#dc2626" onclick="selectHumanTrump('H')">♥</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="opp-side">
+        <div class="player-tag" id="tag-3">Itä: 0 (Yht: 0)</div>
+        <div class="mini-cards" id="hand-3"></div>
+      </div>
+    </div>
+
+    <div class="hand-section">
+      <div class="player-tag" id="tag-0" style="margin-bottom:6px;">Sinä: 0 (Yht: 0)</div>
+      <div class="hand-container" id="hand-0"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Pistetaulukko-modaali -->
+<div class="modal-backdrop" id="scoreModal">
+  <div class="modal">
+    <h2 id="scoreModalTitle">Pistetilanne</h2>
+    <div id="scoreTableWrap"></div>
+    <button class="primary-btn" id="scorePrimaryBtn" onclick="handleScoreContinue()">Jatka peliä</button>
+  </div>
+</div>
+
+<!-- Asetukset-modaali -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal modal-sm">
+    <h2>Asetukset</h2>
+    <div class="setting-group">
+      <span class="setting-label">Korttien järjestys (vasemmalta oikealle)</span>
+      <div class="radio-option" id="opt-asc" onclick="setSortDirection('asc')">
+        <div class="radio-dot"></div>
+        <div>
+          <span class="radio-text-main">Pienimmästä suurimpaan (2 → A)</span>
+          <span class="radio-text-sub">Oletusjärjestys maan sisällä</span>
+        </div>
+      </div>
+      <div class="radio-option" id="opt-desc" onclick="setSortDirection('desc')">
+        <div class="radio-dot"></div>
+        <div>
+          <span class="radio-text-main">Suurimmasta pienimpään (A → 2)</span>
+          <span class="radio-text-sub">Korkein kortti maan vasemmassa reunassa</span>
+        </div>
+      </div>
+    </div>
+    <button class="primary-btn" onclick="closeModal('settingsModal')">Valmis</button>
+  </div>
+</div>
+
+<!-- Uusi peli -modaali -->
+<div class="modal-backdrop" id="newGameModal">
+  <div class="modal modal-sm">
+    <h2>Uusi peli</h2>
+    <p>Haluatko varmasti keskeyttää nykyisen pelin ja aloittaa uuden pelin alusta?</p>
+    <div class="confirm-actions">
+      <button class="secondary-btn" onclick="closeModal('newGameModal')">Peruuta</button>
+      <button class="danger-btn" onclick="resetFullGame()">Aloita uusi peli</button>
+    </div>
+  </div>
+</div>
+
+<!-- Säännöt-modaali -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal">
+    <h2>Revohka – Säännöt</h2>
+    <ul>
+      <li><strong>Kierrokset:</strong> 4 miinusjakoa ja 4 plusjakoa (yhteensä 8 jakoa, 13 tikkiä/jako).</li>
+      <li><strong>Jakaja & aloitus:</strong> Ensimmäinen jakaja arvotaan, ja jakovuoro kiertää myötäpäivään (Sinä → Länsi → Pohjoinen → Itä). Jakajan vasemmalla puolella oleva aloittaa aina jaon.</li>
+      <li><strong>Maantunnustus & valtti:</strong> Kysyttyä maata on pakko pelata. Pluspeleissä jakaja valitsee valtin; jos kysyttyä maata ei ole, on pakko lyödä valttia.</li>
+      <li><strong>Miinuspelien säännöt:</strong> Herttaa ei saa ajaa tikin aluksi ennen kuin muut maat ovat loppu, mutta herttaa saa sakata.</li>
+      <li><strong>Miinuspisteet:</strong> Jokainen tikki -20 p, jokainen hertta -20 p, Jätkä -20 p, Kuningas -40 p, Rouva -50 p, 12. tikki -60 p, 13. tikki -100 p, Herttakuningas lisäksi -180 p (yht. -240 p).</li>
+      <li><strong>Pluspisteet:</strong> Jokainen voitettu tikki +100 p.</li>
+    </ul>
+    <button class="primary-btn" onclick="closeModal('rulesModal')">Sulje</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'revohka_save_v10';
+const SETTINGS_KEY = 'revohka_settings_v1';
+const PLAYER_NAMES = ['Sinä', 'Länsi', 'Pohjoinen', 'Itä'];
+const SUIT_SYMBOL = { C: '♣', D: '♦', S: '♠', H: '♥' };
+const SUIT_NAME = { C: 'Risti', D: 'Ruutu', S: 'Pata', H: 'Hertta' };
+const SUIT_COLOR = { C: 'black', D: 'red', S: 'black', H: 'red' };
+const SUITS = ['C', 'D', 'S', 'H'];
+const RANKS = [2,3,4,5,6,7,8,9,10,11,12,13,14];
+
+let settings = { sortDir: 'asc' };
+let state = null;
+let botTimer = null;
+let warnTimeout = null;
+let announceTimeout = null;
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && (parsed.sortDir === 'asc' || parsed.sortDir === 'desc')) {
+        settings.sortDir = parsed.sortDir;
+      }
+    }
+  } catch (e) {}
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (e) {}
+}
+
+function setSortDirection(dir) {
+  settings.sortDir = dir;
+  saveSettings();
+  updateSettingsUI();
+  if (state && state.hands) {
+    const isPlus = state.round > 4;
+    for (let p = 0; p < 4; p++) {
+      state.hands[p] = sortHand(state.hands[p], isPlus, state.trump);
+    }
+    saveState();
+    render();
+  }
+}
+
+function updateSettingsUI() {
+  document.getElementById('opt-asc').classList.toggle('selected', settings.sortDir === 'asc');
+  document.getElementById('opt-desc').classList.toggle('selected', settings.sortDir === 'desc');
+}
+
+function openSettingsModal() {
+  updateSettingsUI();
+  openModal('settingsModal');
+}
+
+function rankLabel(r) {
+  if (r <= 10) return String(r);
+  return { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[r];
+}
+
+function createDeck() {
+  const deck = [];
+  for (const s of SUITS) {
+    for (const r of RANKS) {
+      deck.push({ suit: s, rank: r, id: s + r });
+    }
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function getSuitOrder(isPlus, trump) {
+  if (!isPlus || !trump) return ['C', 'D', 'S', 'H'];
+  const orders = {
+    'H': ['C', 'D', 'S', 'H'],
+    'D': ['C', 'H', 'S', 'D'],
+    'S': ['C', 'D', 'H', 'S'],
+    'C': ['D', 'S', 'H', 'C']
+  };
+  return orders[trump];
+}
+
+function sortHand(cards, isPlus, trump) {
+  const order = getSuitOrder(isPlus, trump);
+  const dir = settings.sortDir === 'desc' ? -1 : 1;
+  return [...cards].sort((a, b) => {
+    const sa = order.indexOf(a.suit);
+    const sb = order.indexOf(b.suit);
+    if (sa !== sb) return sa - sb;
+    return (a.rank - b.rank) * dir;
+  });
+}
+
+function showTrumpAnnouncement(suit, makerIdx) {
+  clearTimeout(announceTimeout);
+  const old = document.getElementById('trumpAnnounceEl');
+  if (old) old.remove();
+
+  const el = document.createElement('div');
+  el.id = 'trumpAnnounceEl';
+  el.className = 'trump-announce';
+  const colorHex = SUIT_COLOR[suit] === 'red' ? '#dc2626' : '#0f172a';
+  el.innerHTML = `
+    <div class="trump-announce-maker">${PLAYER_NAMES[makerIdx]} valitsi valtin</div>
+    <div class="trump-announce-suit" style="color:${colorHex};">${SUIT_SYMBOL[suit]}</div>
+    <div class="trump-announce-label">Valtti: ${SUIT_NAME[suit]}</div>
+  `;
+  document.getElementById('centerZone').appendChild(el);
+  announceTimeout = setTimeout(() => {
+    if (el && el.parentNode) el.remove();
+  }, 2150);
+}
+
+function initNewGame() {
+  const firstDealer = Math.floor(Math.random() * 4);
+  state = {
+    round: 1,
+    dealer: firstDealer,
+    turn: (firstDealer + 1) % 4,
+    trump: null,
+    phase: 'PLAYING',
+    hands: [[], [], [], []],
+    trick: [],
+    trickNumber: 1,
+    playedCards: [],
+    voidSuits: [{}, {}, {}, {}],
+    roundScores: [0, 0, 0, 0],
+    totalScores: [0, 0, 0, 0],
+    history: []
+  };
+  startRound(1, firstDealer);
+}
+
+function startRound(roundNum, dealerIdx) {
+  clearTimeout(botTimer);
+  const deck = createDeck();
+  const isPlus = roundNum > 4;
+  state.round = roundNum;
+  state.dealer = dealerIdx;
+  state.turn = (dealerIdx + 1) % 4;
+  state.trump = null;
+  state.trick = [];
+  state.trickNumber = 1;
+  state.playedCards = [];
+  state.voidSuits = [{}, {}, {}, {}];
+  state.roundScores = [0, 0, 0, 0];
+
+  for (let p = 0; p < 4; p++) {
+    state.hands[p] = sortHand(deck.slice(p * 13, (p + 1) * 13), isPlus, null);
+  }
+
+  if (!isPlus) {
+    state.phase = 'PLAYING';
+    saveState();
+    render();
+    scheduleBotIfNeeded();
+  } else {
+    state.phase = 'SELECT_TRUMP';
+    if (dealerIdx !== 0) {
+      state.trump = chooseBotTrump(state.hands[dealerIdx]);
+      for (let p = 0; p < 4; p++) {
+        state.hands[p] = sortHand(state.hands[p], true, state.trump);
+      }
+      state.phase = 'PLAYING';
+      saveState();
+      render();
+      showTrumpAnnouncement(state.trump, dealerIdx);
+      botTimer = setTimeout(() => scheduleBotIfNeeded(), 1100);
+    } else {
+      saveState();
+      render();
+    }
+  }
+}
+
+function chooseBotTrump(hand) {
+  let bestSuit = 'S';
+  let bestScore = -999;
+  for (const s of SUITS) {
+    const cards = hand.filter(c => c.suit === s);
+    let score = cards.length * 14;
+    for (const c of cards) {
+      if (c.rank === 14) score += 18;
+      else if (c.rank === 13) score += 12;
+      else if (c.rank === 12) score += 7;
+      else if (c.rank === 11) score += 4;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestSuit = s;
+    }
+  }
+  return bestSuit;
+}
+
+function selectHumanTrump(suit) {
+  if (state.phase !== 'SELECT_TRUMP' || state.dealer !== 0) return;
+  state.trump = suit;
+  for (let p = 0; p < 4; p++) {
+    state.hands[p] = sortHand(state.hands[p], true, state.trump);
+  }
+  state.phase = 'PLAYING';
+  saveState();
+  render();
+  showTrumpAnnouncement(suit, 0);
+  botTimer = setTimeout(() => scheduleBotIfNeeded(), 950);
+}
+
+function getLegalCardsFromHand(hand, trick, isPlus, trump) {
+  if (!hand || hand.length === 0) return [];
+  if (trick.length === 0) {
+    if (!isPlus) {
+      const nonHearts = hand.filter(c => c.suit !== 'H');
+      if (nonHearts.length > 0) return nonHearts;
+    }
+    return hand;
+  }
+  const leadSuit = trick[0].card.suit;
+  const sameSuit = hand.filter(c => c.suit === leadSuit);
+  if (sameSuit.length > 0) return sameSuit;
+
+  if (isPlus && trump) {
+    const trumps = hand.filter(c => c.suit === trump);
+    if (trumps.length > 0) return trumps;
+  }
+  return hand;
+}
+
+function getLegalCards(playerIdx) {
+  return getLegalCardsFromHand(state.hands[playerIdx], state.trick, state.round > 4, state.trump);
+}
+
+function explainIllegalMove(playerIdx, card) {
+  const isPlus = state.round > 4;
+  if (state.trick.length === 0 && !isPlus && card.suit === 'H') {
+    return 'Herttaa ei saa ajaa ennen kuin muut maat ovat loppu!';
+  }
+  const leadSuit = state.trick[0].card.suit;
+  const hasLead = state.hands[playerIdx].some(c => c.suit === leadSuit);
+  if (hasLead && card.suit !== leadSuit) {
+    return `Maata on tunnustettava (${SUIT_NAME[leadSuit]})!`;
+  }
+  if (isPlus && state.trump && card.suit !== state.trump) {
+    return `Kun kysyttyä maata ei ole, on lyötävä valttia (${SUIT_NAME[state.trump]})!`;
+  }
+  return 'Laiton siirto!';
+}
+
+function getCurrentWinningPlay(trick, isPlus, trump) {
+  const leadSuit = trick[0].card.suit;
+  let best = trick[0];
+  for (let i = 1; i < trick.length; i++) {
+    const cur = trick[i];
+    if (isPlus && trump) {
+      if (cur.card.suit === trump && best.card.suit !== trump) {
+        best = cur;
+      } else if (cur.card.suit === best.card.suit && cur.card.rank > best.card.rank) {
+        best = cur;
+      }
+    } else {
+      if (cur.card.suit === leadSuit && cur.card.rank > best.card.rank) {
+        best = cur;
+      }
+    }
+  }
+  return best;
+}
+
+function calculateTrickPoints(trick, roundNum, trickNum) {
+  if (roundNum > 4) return 100;
+  let pts = -20;
+  if (trickNum === 12) pts -= 60;
+  if (trickNum === 13) pts -= 100;
+
+  for (const play of trick) {
+    const c = play.card;
+    if (c.suit === 'H') pts -= 20;
+    if (c.rank === 11) pts -= 20;
+    if (c.rank === 12) pts -= 50;
+    if (c.rank === 13) pts -= 40;
+    if (c.suit === 'H' && c.rank === 13) pts -= 180;
+  }
+  return pts;
+}
+
+/* ============================================================================
+   TEKOÄLYMOOTTORI: Käden riski- & vahvuusanalyysi + Monte Carlo -simulointi
+   ============================================================================ */
+
+// Miinuspelien riskianalyysi
+function evaluateHandDanger(hand, playedSet, trickNum) {
+  if (!hand || hand.length === 0) return 0;
+  let danger = 0;
+  const bySuit = { C: [], D: [], S: [], H: [] };
+  for (const c of hand) bySuit[c.suit].push(c);
+
+  for (const s of SUITS) {
+    if (bySuit[s].length === 0 && s !== 'H') danger += 12;
+  }
+
+  for (const s of SUITS) {
+    const cards = bySuit[s].sort((a, b) => a.rank - b.rank);
+    if (cards.length === 0) continue;
+
+    const lowCount = cards.filter(c => c.rank <= 7).length;
+    const highCards = cards.filter(c => c.rank >= 11);
+
+    if (highCards.length > lowCount) {
+      for (const hc of highCards) {
+        danger -= (hc.rank - 9) * (s === 'H' ? 6 : 4);
+      }
+    }
+
+    if (s === 'H' && cards.some(c => c.rank === 13)) {
+      if (cards.length <= 2) danger -= 75;
+      else if (cards.length === 3) danger -= 35;
+    }
+  }
+
+  if (trickNum >= 7) {
+    const escapeCards = hand.filter(c => c.rank <= 4).length;
+    if (escapeCards === 0) danger -= 35;
+    else if (escapeCards === 1) danger -= 15;
+  }
+
+  return danger;
+}
+
+// Pluspelien käden tuleva tikkiarvo (kärkikortit, valttiylivoima ja suojatut kuninkaat)
+function evaluatePlusHandStrength(hand, playedSet, trump) {
+  if (!hand || hand.length === 0) return 0;
+  let strength = 0;
+  const isBoss = c => {
+    for (let r = c.rank + 1; r <= 14; r++) {
+      if (!playedSet.has(c.suit + r)) return false;
+    }
+    return true;
+  };
+
+  for (const s of SUITS) {
+    const cards = hand.filter(c => c.suit === s);
+    if (cards.length === 0) continue;
+
+    if (s === trump) {
+      strength += cards.length * 18;
+      for (const c of cards) {
+        if (isBoss(c)) strength += 24;
+        else if (c.rank >= 12) strength += 10;
+      }
+    } else {
+      for (const c of cards) {
+        if (isBoss(c)) {
+          strength += 22;
+        } else if (c.rank === 13 && cards.length >= 2) {
+          // Suojattu Kuningas on arvokas
+          strength += 12;
+        } else if (c.rank === 12 && cards.length >= 3) {
+          strength += 6;
+        }
+      }
+    }
+  }
+  return strength;
+}
+
+// Nopea taktinen sääntöpolitiikka simulointikierrosten sisällä
+function fastPolicyCard(hand, trick, isPlus, trump, playedSet, trickNum) {
+  const legal = getLegalCardsFromHand(hand, trick, isPlus, trump);
+  if (legal.length === 1) return legal[0];
+
+  if (!isPlus) {
+    // --- MIINUSPELI ---
+    if (trick.length === 0) {
+      return [...legal].sort((a, b) => {
+        const countA = hand.filter(c => c.suit === a.suit).length;
+        const countB = hand.filter(c => c.suit === b.suit).length;
+        const scoreA = a.rank * 3 + (a.suit === 'H' ? 18 : 0) + (a.rank <= 6 ? countA : 0);
+        const scoreB = b.rank * 3 + (b.suit === 'H' ? 18 : 0) + (b.rank <= 6 ? countB : 0);
+        return scoreA - scoreB;
+      })[0];
+    }
+
+    const leadSuit = trick[0].card.suit;
+    const winPlay = getCurrentWinningPlay(trick, false, null);
+
+    if (legal[0].suit === leadSuit) {
+      const under = legal.filter(c => c.rank < winPlay.card.rank).sort((a, b) => b.rank - a.rank);
+      if (under.length > 0) return under[0];
+
+      if (trick.length === 3) {
+        const ptsNow = calculateTrickPoints(trick, 1, trickNum);
+        if (ptsNow >= -40 && trickNum < 11) {
+          return [...legal].sort((a, b) => b.rank - a.rank)[0];
+        }
+      }
+      return [...legal].sort((a, b) => a.rank - b.rank)[0];
+    } else {
+      return [...legal].sort((a, b) => {
+        const danger = c => {
+          if (c.suit === 'H' && c.rank === 13) return 1000;
+          let d = c.rank * 2;
+          if (c.rank === 12) d += 65;
+          if (c.rank === 13) d += 50;
+          if (c.suit === 'H') d += 45;
+          if (c.rank === 11) d += 20;
+          const suitLen = hand.filter(x => x.suit === c.suit).length;
+          if (suitLen === 1 && c.rank >= 11) d += 35;
+          return d;
+        };
+        return danger(b) - danger(a);
+      })[0];
+    }
+  } else {
+    // --- PLUSPELI (Valttipeli) ---
+    const isBoss = c => {
+      for (let r = c.rank + 1; r <= 14; r++) {
+        if (!playedSet.has(c.suit + r)) return false;
+      }
+      return true;
+    };
+
+    // Laske montako valttia on vielä muiden käsissä
+    let remainingOtherTrumps = 0;
+    for (let r = 2; r <= 14; r++) {
+      const id = trump + r;
+      if (!playedSet.has(id) && !hand.some(c => c.id === id)) {
+        remainingOtherTrumps++;
+      }
+    }
+
+    const myTrumps = hand.filter(c => c.suit === trump).sort((a, b) => b.rank - a.rank);
+
+    // 1. TIKIN ALOITUS (1. käsi)
+    if (trick.length === 0) {
+      // A) Jos botilla on vahva valtti ja muilla on vielä valtteja -> vedä kärkivaltilla vastustajien valtit pois
+      if (myTrumps.length >= 2 && remainingOtherTrumps > 0) {
+        const trumpBoss = myTrumps.find(c => isBoss(c) && legal.some(l => l.id === c.id));
+        if (trumpBoss) return trumpBoss;
+      }
+
+      // B) Pelaa sivumaan boss-kortit (Ässät tai varmat kärkikortit)
+      const sideBosses = legal.filter(c => c.suit !== trump && isBoss(c));
+      if (sideBosses.length > 0) {
+        // Suosi maata, jossa vastustajilla on vielä kortteja (ettei heti kupata)
+        return sideBosses.sort((a, b) => {
+          const remA = RANKS.filter(r => !playedSet.has(a.suit + r)).length;
+          const remB = RANKS.filter(r => !playedSet.has(b.suit + r)).length;
+          return remB - remA;
+        })[0];
+      }
+
+      // C) Korttiyhtymät (esim. K+Q tai Q+J sivumaassa): aja K/Q ulos pakottaaksesi Ässän!
+      const honorPromotions = legal.filter(c => {
+        if (c.suit === trump) return false;
+        const suitCards = hand.filter(x => x.suit === c.suit);
+        if (c.rank === 13 && suitCards.some(x => x.rank === 12)) return true; // K+Q
+        if (c.rank === 12 && suitCards.some(x => x.rank === 11)) return true; // Q+J
+        return false;
+      });
+      if (honorPromotions.length > 0) {
+        return honorPromotions.sort((a, b) => b.rank - a.rank)[0];
+      }
+
+      // D) Älä aja yksinäistä suojaamatonta K:ta tai Q:ta suoraan Ässään -> avaa pienellä sivumaalla
+      const safeLeads = legal.filter(c => c.suit !== trump && c.rank <= 11);
+      if (safeLeads.length > 0) {
+        return safeLeads.sort((a, b) => a.rank - b.rank)[0];
+      }
+
+      // E) Jos jäljellä on vain valttia, pelaa pienin valtti (ellei kärkivaltti)
+      const trumpBoss = legal.find(c => c.suit === trump && isBoss(c));
+      if (trumpBoss && remainingOtherTrumps > 0) return trumpBoss;
+      return [...legal].sort((a, b) => a.rank - b.rank)[0];
+    }
+
+    // 2. SEURAAVAT KÄDET (2., 3. tai 4. käsi)
+    const leadSuit = trick[0].card.suit;
+    const winningOptions = legal.filter(c => {
+      const test = [...trick, { player: 0, card: c }];
+      return getCurrentWinningPlay(test, true, trump).player === 0;
+    });
+
+    if (winningOptions.length > 0) {
+      // Jos olen 4. pelaaja (viimeinen käsi), voita AINA pienimmällä riittävällä kortilla!
+      if (trick.length === 3) {
+        return winningOptions.sort((a, b) => a.rank - b.rank)[0];
+      }
+
+      // Jos minulla ei ole kysyttyä maata ja joudun lyömään valttia (kuparointi):
+      // Lyö pienin voittava valtti!
+      if (legal[0].suit === trump && leadSuit !== trump) {
+        return winningOptions.sort((a, b) => a.rank - b.rank)[0];
+      }
+
+      // Jos minulla on boss-kortti (takuuvoitto), ota tikki sillä
+      const bossWins = winningOptions.filter(isBoss);
+      if (bossWins.length > 0) {
+        // Jos on Ässä ja Kuningas, lyö Kuningas (samanarvoinen, säästää Ässän)
+        return bossWins.sort((a, b) => a.rank - b.rank)[0];
+      }
+
+      // Jos olen 2. tai 3. käsi ja voittava kortti on suojaamaton K tai Q (kun A on vielä ulkona),
+      // älä uhraa sitä vaan alita pienellä kortilla!
+      const safeUnder = legal.filter(c => c.rank <= 10).sort((a, b) => a.rank - b.rank);
+      const onlyRiskyHonors = winningOptions.every(c => (c.rank === 13 || c.rank === 12) && !isBoss(c));
+      if (onlyRiskyHonors && safeUnder.length > 0) {
+        return safeUnder[0];
+      }
+
+      return winningOptions.sort((a, b) => a.rank - b.rank)[0];
+    }
+
+    // 3. EI VOI VOITTAA TIKKIÄ -> Älykäs alitus tai sakkaus
+    // Jos pitää tunnustaa maata tai lyödä valttia mutta ei voi voittaa -> pelaa pienin
+    if (legal[0].suit === leadSuit || legal[0].suit === trump) {
+      return [...legal].sort((a, b) => a.rank - b.rank)[0];
+    }
+
+    // Vapaa sakkaus (ei kysyttyä maata eikä valttia):
+    // Sakkaa turhat keskiarvoiset yksittäiskortit, mutta SÄÄSTÄ suojakortit K:n ja Q:n edestä!
+    return [...legal].sort((a, b) => {
+      const keepValue = c => {
+        if (isBoss(c)) return 200; // Älä koskaan sakkaa Ässää / varmaa tikkiä!
+        const suitCards = hand.filter(x => x.suit === c.suit);
+        // Jos kortti suojaa Kuningasta tai Rouvaa, sitä on arvokasta pitää kädessä
+        if (suitCards.length === 2 && suitCards.some(x => x.rank === 13)) return 80 + c.rank;
+        if (suitCards.length <= 3 && suitCards.some(x => x.rank === 12)) return 55 + c.rank;
+        return c.rank;
+      };
+      return keepValue(a) - keepValue(b);
+    })[0];
+  }
+}
+
+function dealSimulatedHands(botIdx, unknownCards) {
+  const needed = [0, 1, 2, 3].map(p => (p === botIdx ? 0 : state.hands[p].length));
+  const pool = [...unknownCards];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  const simHands = [[], [], [], []];
+  simHands[botIdx] = [...state.hands[botIdx]];
+
+  for (const card of pool) {
+    let candidates = [];
+    for (let p = 0; p < 4; p++) {
+      if (p !== botIdx && simHands[p].length < needed[p] && !state.voidSuits[p][card.suit]) {
+        candidates.push(p);
+      }
+    }
+    if (candidates.length === 0) {
+      for (let p = 0; p < 4; p++) {
+        if (p !== botIdx && simHands[p].length < needed[p]) candidates.push(p);
+      }
+    }
+    const chosenP = candidates[Math.floor(Math.random() * candidates.length)];
+    simHands[chosenP].push(card);
+  }
+  return simHands;
+}
+
+function chooseBotCard(playerIdx) {
+  const legal = getLegalCards(playerIdx);
+  if (legal.length === 1) return legal[0];
+
+  const isPlus = state.round > 4;
+  const trump = state.trump;
+
+  const knownIds = new Set(state.playedCards);
+  for (const c of state.hands[playerIdx]) knownIds.add(c.id);
+
+  const unknownCards = [];
+  for (const s of SUITS) {
+    for (const r of RANKS) {
+      const id = s + r;
+      if (!knownIds.has(id)) unknownCards.push({ suit: s, rank: r, id });
+    }
+  }
+
+  const SIMULATIONS = legal.length <= 4 ? 40 : 28;
+  let bestCard = legal[0];
+  let bestAvgScore = -Infinity;
+
+  for (const candidate of legal) {
+    let totalUtility = 0;
+
+    const remainingHand = state.hands[playerIdx].filter(c => c.id !== candidate.id);
+    const nextKnown = new Set(knownIds);
+    nextKnown.add(candidate.id);
+
+    // Käden tulevan arvon arviointi sekä miinus- että pluspeleissä
+    const positionalBonus = !isPlus
+      ? evaluateHandDanger(remainingHand, nextKnown, state.trickNumber) * 0.24
+      : evaluatePlusHandStrength(remainingHand, nextKnown, trump) * 0.35;
+
+    for (let sim = 0; sim < SIMULATIONS; sim++) {
+      const simHands = dealSimulatedHands(playerIdx, unknownCards);
+      const simPlayed = new Set(state.playedCards);
+      const simTrick = state.trick.map(t => ({ player: t.player, card: t.card }));
+      let simTrickNum = state.trickNumber;
+      let simScore = 0;
+
+      simHands[playerIdx] = simHands[playerIdx].filter(c => c.id !== candidate.id);
+      simTrick.push({ player: playerIdx, card: candidate });
+      simPlayed.add(candidate.id);
+
+      let turn = (playerIdx + 1) % 4;
+
+      while (simTrickNum <= 13) {
+        while (simTrick.length < 4) {
+          const chosen = fastPolicyCard(simHands[turn], simTrick, isPlus, trump, simPlayed, simTrickNum);
+          simHands[turn] = simHands[turn].filter(c => c.id !== chosen.id);
+          simTrick.push({ player: turn, card: chosen });
+          simPlayed.add(chosen.id);
+          turn = (turn + 1) % 4;
+        }
+
+        const winnerPlay = getCurrentWinningPlay(simTrick, isPlus, trump);
+        const winner = winnerPlay.player;
+        const pts = calculateTrickPoints(simTrick, state.round, simTrickNum);
+        if (winner === playerIdx) {
+          simScore += pts;
+        }
+
+        simTrick.length = 0;
+        simTrickNum++;
+        turn = winner;
+      }
+
+      totalUtility += simScore + positionalBonus;
+    }
+
+    const avgUtility = totalUtility / SIMULATIONS;
+    if (avgUtility > bestAvgScore) {
+      bestAvgScore = avgUtility;
+      bestCard = candidate;
+    }
+  }
+
+  return bestCard;
+}
+
+/* ============================================================================
+   PELIKULKU JA KÄYTTÖLIITTYMÄ
+   ============================================================================ */
+
+function playCard(playerIdx, cardId) {
+  if (state.phase !== 'PLAYING' || state.turn !== playerIdx) return;
+
+  const hand = state.hands[playerIdx];
+  const cardIdx = hand.findIndex(c => c.id === cardId);
+  if (cardIdx === -1) return;
+  const card = hand[cardIdx];
+
+  const legal = getLegalCards(playerIdx);
+  if (!legal.some(c => c.id === cardId)) {
+    if (playerIdx === 0) {
+      showWarning(explainIllegalMove(0, card));
+    }
+    return;
+  }
+
+  hand.splice(cardIdx, 1);
+  if (state.trick.length > 0 && card.suit !== state.trick[0].card.suit) {
+    state.voidSuits[playerIdx][state.trick[0].card.suit] = true;
+  }
+  state.trick.push({ player: playerIdx, card });
+  state.playedCards.push(card.id);
+
+  if (state.trick.length < 4) {
+    state.turn = (state.turn + 1) % 4;
+    saveState();
+    render();
+    scheduleBotIfNeeded();
+  } else {
+    state.phase = 'TRICK_END';
+    saveState();
+    render();
+    botTimer = setTimeout(resolveTrick, 950);
+  }
+}
+
+function resolveTrick() {
+  const isPlus = state.round > 4;
+  const winnerPlay = getCurrentWinningPlay(state.trick, isPlus, state.trump);
+  const winner = winnerPlay.player;
+  const pts = calculateTrickPoints(state.trick, state.round, state.trickNumber);
+
+  state.roundScores[winner] += pts;
+  state.totalScores[winner] += pts;
+  state.trick = [];
+
+  if (state.trickNumber < 13) {
+    state.trickNumber++;
+    state.turn = winner;
+    state.phase = 'PLAYING';
+    saveState();
+    render();
+    scheduleBotIfNeeded();
+  } else {
+    state.history.push({
+      round: state.round,
+      label: `${state.round}. ${isPlus ? 'Plus (' + SUIT_SYMBOL[state.trump] + ')' : 'Miinus'}`,
+      scores: [...state.roundScores]
+    });
+    if (state.round < 8) {
+      state.phase = 'ROUND_END';
+    } else {
+      state.phase = 'GAME_OVER';
+    }
+    saveState();
+    render();
+    openScoreSummary();
+  }
+}
+
+function scheduleBotIfNeeded() {
+  clearTimeout(botTimer);
+  if (state.phase === 'PLAYING' && state.turn !== 0) {
+    botTimer = setTimeout(() => {
+      const chosen = chooseBotCard(state.turn);
+      if (chosen) playCard(state.turn, chosen.id);
+    }, 580);
+  }
+}
+
+function showWarning(msg) {
+  clearTimeout(warnTimeout);
+  const el = document.getElementById('statusBanner');
+  el.textContent = msg;
+  el.className = 'status-banner warn';
+  warnTimeout = setTimeout(() => render(), 2200);
+}
+
+function renderCardHTML(card, extraClass = '') {
+  const sym = SUIT_SYMBOL[card.suit];
+  const col = SUIT_COLOR[card.suit];
+  return `
+    <div class="card ${col} ${extraClass}">
+      <div class="card-corner">
+        <span class="card-rank">${rankLabel(card.rank)}</span>
+        <span class="card-suit-sm">${sym}</span>
+      </div>
+      <div class="card-center">${sym}</div>
+    </div>
+  `;
+}
+
+function render() {
+  if (!state) return;
+  const isPlus = state.round > 4;
+  const isDesktop = window.innerWidth >= 768;
+
+  document.getElementById('roundBadge').textContent = `Jako ${state.round}/8 (Tikki ${state.trickNumber}/13)`;
+  document.getElementById('dealerBadge').textContent = `Jakaja: ${PLAYER_NAMES[state.dealer]}`;
+
+  const trumpEl = document.getElementById('trumpBadge');
+  if (isPlus && state.trump) {
+    const colorHex = SUIT_COLOR[state.trump] === 'red' ? '#dc2626' : '#0f172a';
+    trumpEl.style.display = 'inline-flex';
+    const suitEl = document.getElementById('trumpBadgeSuit');
+    const nameEl = document.getElementById('trumpBadgeName');
+    suitEl.textContent = SUIT_SYMBOL[state.trump];
+    suitEl.style.color = colorHex;
+    nameEl.textContent = SUIT_NAME[state.trump];
+    nameEl.style.color = colorHex;
+  } else {
+    trumpEl.style.display = 'none';
+  }
+
+  let trickWinner = -1;
+  let trickPts = 0;
+  if (state.phase === 'TRICK_END' && state.trick.length === 4) {
+    trickWinner = getCurrentWinningPlay(state.trick, isPlus, state.trump).player;
+    trickPts = calculateTrickPoints(state.trick, state.round, state.trickNumber);
+  }
+
+  for (let p = 0; p < 4; p++) {
+    const tag = document.getElementById(`tag-${p}`);
+    const isTurn = state.phase === 'PLAYING' && state.turn === p;
+    const isTrickWinner = state.phase === 'TRICK_END' && trickWinner === p;
+    tag.className = 'player-tag' + (isTurn ? ' active' : '') + (isTrickWinner ? ' trick-winner-tag' : '');
+    const dealerMark = state.dealer === p ? '<span class="dealer-dot">J</span>' : '';
+    tag.innerHTML = `${PLAYER_NAMES[p]}: <strong>${state.roundScores[p]}</strong>${dealerMark}<span class="score-sub">(Yht: ${state.totalScores[p]})</span>`;
+
+    if (p > 0) {
+      const miniWrap = document.getElementById(`hand-${p}`);
+      miniWrap.innerHTML = Array(state.hands[p].length).fill('<div class="mini-card"></div>').join('');
+    }
+  }
+
+  for (let p = 0; p < 4; p++) {
+    const slot = document.getElementById(`slot-${p}`);
+    const play = state.trick.find(t => t.player === p);
+    if (play) {
+      const winClass = (state.phase === 'TRICK_END' && p === trickWinner) ? ' trick-card winning-card' : ' trick-card';
+      slot.innerHTML = renderCardHTML(play.card, winClass);
+    } else {
+      slot.innerHTML = '';
+    }
+  }
+
+  const oldWinBanner = document.getElementById('trickWinBannerEl');
+  if (oldWinBanner) oldWinBanner.remove();
+  if (state.phase === 'TRICK_END' && trickWinner !== -1) {
+    const winEl = document.createElement('div');
+    winEl.id = 'trickWinBannerEl';
+    winEl.className = 'trick-win-banner';
+    const ptsClass = trickPts > 0 ? 'pts-plus' : (trickPts < 0 ? 'pts-minus' : 'pts-zero');
+    const ptsText = trickPts > 0 ? `+${trickPts} p` : `${trickPts} p`;
+    winEl.innerHTML = `
+      <div class="trick-win-name">🏆 ${PLAYER_NAMES[trickWinner]} vei tikin</div>
+      <div class="trick-win-pts ${ptsClass}">${ptsText}</div>
+    `;
+    document.getElementById('centerZone').appendChild(winEl);
+  }
+
+  const picker = document.getElementById('trumpPicker');
+  picker.style.display = (state.phase === 'SELECT_TRUMP' && state.dealer === 0) ? 'block' : 'none';
+
+  const banner = document.getElementById('statusBanner');
+  if (state.phase === 'SELECT_TRUMP') {
+    banner.className = 'status-banner your-turn';
+    banner.textContent = 'Valitse valttimaa';
+  } else if (state.phase === 'PLAYING') {
+    if (state.turn === 0) {
+      banner.className = 'status-banner your-turn';
+      banner.textContent = 'Sinun vuorosi';
+    } else {
+      banner.className = 'status-banner';
+      banner.textContent = `Vuorossa: ${PLAYER_NAMES[state.turn]}`;
+    }
+  } else if (state.phase === 'TRICK_END') {
+    banner.className = 'status-banner';
+    banner.textContent = `Tikin vie: ${PLAYER_NAMES[trickWinner]}`;
+  } else {
+    banner.className = 'status-banner';
+    banner.textContent = 'Jako päättyi';
+  }
+
+  const handWrap = document.getElementById('hand-0');
+  const myHand = state.hands[0];
+  let overlap;
+  if (isDesktop) {
+    overlap = myHand.length > 10 ? -34 : (myHand.length > 7 ? -22 : -10);
+  } else {
+    overlap = myHand.length > 9 ? -24 : (myHand.length > 6 ? -16 : -8);
+  }
+
+  handWrap.innerHTML = myHand.map((card, idx) => {
+    const ml = idx === 0 ? 0 : overlap;
+    return `<div class="hand-card-wrap" style="margin-left:${ml}px; z-index:${idx + 1};" onclick="playCard(0, '${card.id}')">
+      ${renderCardHTML(card, 'hand-card')}
+    </div>`;
+  }).join('');
+}
+
+function getCompletedRoundsTotals() {
+  const totals = [0, 0, 0, 0];
+  for (const h of state.history) {
+    for (let p = 0; p < 4; p++) {
+      totals[p] += h.scores[p];
+    }
+  }
+  return totals;
+}
+
+function openScoreSummary() {
+  const title = document.getElementById('scoreModalTitle');
+  const btn = document.getElementById('scorePrimaryBtn');
+  const isOngoing = state.phase === 'PLAYING' || state.phase === 'TRICK_END' || state.phase === 'SELECT_TRUMP';
+
+  if (state.phase === 'ROUND_END') {
+    title.textContent = `Jako ${state.round}/8 päättyi`;
+    btn.textContent = `Aloita jako ${state.round + 1}/8`;
+  } else if (state.phase === 'GAME_OVER') {
+    const maxScore = Math.max(...state.totalScores);
+    const winners = PLAYER_NAMES.filter((_, i) => state.totalScores[i] === maxScore).join(' & ');
+    title.textContent = `Peli päättyi! Voittaja: ${winners}`;
+    btn.textContent = 'Pelaa uusi peli';
+  } else {
+    title.textContent = 'Pistetilanne';
+    btn.textContent = 'Jatka peliä';
+  }
+
+  const prevTotals = getCompletedRoundsTotals();
+  let html = '';
+
+  if (state.history.length === 0) {
+    html += `<p class="score-note">Ensimmäinen jako on vielä kesken – päättyneitä jakoja ei vielä ole.</p>`;
+  }
+
+  html += `<table><thead><tr><th>Jako</th><th>Sinä</th><th>Länsi</th><th>Pohj.</th><th>Itä</th></tr></thead><tbody>`;
+  for (const h of state.history) {
+    html += `<tr><td>${h.label}</td>${h.scores.map(s => `<td>${s}</td>`).join('')}</tr>`;
+  }
+
+  if (isOngoing && state.history.length > 0) {
+    html += `<tr class="row-prev-total">
+      <td>Tilanne ${state.history.length}. jaon jälkeen</td>
+      ${prevTotals.map(s => `<td>${s}</td>`).join('')}
+    </tr>`;
+  }
+
+  if (isOngoing) {
+    html += `<tr class="row-current">
+      <td>Kesken (${state.round}. jako)</td>
+      ${state.roundScores.map(s => `<td>${s}</td>`).join('')}
+    </tr>`;
+  }
+
+  html += `<tr class="row-grand-total">
+    <td>Yhteensä nyt</td>${state.totalScores.map(s => `<td>${s}</td>`).join('')}
+  </tr></tbody></table>`;
+
+  document.getElementById('scoreTableWrap').innerHTML = html;
+  document.getElementById('scoreModal').classList.add('open');
+}
+
+function handleScoreContinue() {
+  closeModal('scoreModal');
+  if (state.phase === 'ROUND_END') {
+    const nextDealer = (state.dealer + 1) % 4;
+    startRound(state.round + 1, nextDealer);
+  } else if (state.phase === 'GAME_OVER') {
+    initNewGame();
+  }
+}
+
+function resetFullGame() {
+  closeModal('newGameModal');
+  closeModal('scoreModal');
+  localStorage.removeItem(STORAGE_KEY);
+  initNewGame();
+}
+
+function openModal(id) {
+  if (id === 'scoreModal') {
+    openScoreSummary();
+    return;
+  }
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function loadOrInit() {
+  loadSettings();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.hands) && parsed.hands.length === 4 && typeof parsed.dealer === 'number') {
+        state = parsed;
+        const isPlus = state.round > 4;
+        for (let p = 0; p < 4; p++) {
+          state.hands[p] = sortHand(state.hands[p], isPlus, state.trump);
+        }
+        if (state.phase === 'TRICK_END') {
+          resolveTrick();
+          return;
+        }
+        render();
+        scheduleBotIfNeeded();
+        return;
+      }
+    }
+  } catch (e) {}
+  initNewGame();
+}
+
+window.addEventListener('resize', render);
+window.addEventListener('DOMContentLoaded', loadOrInit);
+</script>
+</body>
+</html>
